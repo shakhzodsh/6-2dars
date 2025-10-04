@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mahsulotlar Boshqaruvi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-br from-indigo-400 to-purple-400 min-h-screen p-6 flex justify-center">
+
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-6xl overflow-hidden">
+        <h1 class="text-3xl font-bold text-center bg-gradient-to-r from-indigo-500 to-purple-500 text-white py-5">
+            Mahsulotlar Boshqaruvi
+        </h1>
+
+        <div class="grid md:grid-cols-3 gap-6 p-6">
+            <!-- Add Product Form -->
+            <div class="bg-gray-50 rounded-xl p-5 shadow">
+                <h2 class="text-lg font-semibold mb-3 text-gray-700">Yangi Mahsulot Qo'shish</h2>
+                <input id="name" placeholder="Mahsulot nomi" class="w-full mb-3 p-2 border rounded-lg" />
+                <input id="image" placeholder="Rasm URL: https://example.com/image.jpg"
+                    class="w-full mb-3 p-2 border rounded-lg" />
+                <input id="price" placeholder="Narxi" type="number" class="w-full mb-3 p-2 border rounded-lg" />
+                <input id="count" placeholder="Sotib olish soni" type="number"
+                    class="w-full mb-3 p-2 border rounded-lg" />
+
+                <div class="flex items-center gap-2 mb-4">
+                    <input id="hasDiscount" type="checkbox" class="w-4 h-4" />
+                    <label for="hasDiscount">Skidka bor</label>
+                </div>
+
+                <input id="discountPercent" placeholder="Skidka foizi (masalan 10%)" type="number"
+                    class="w-full mb-3 p-2 border rounded-lg hidden" />
+
+                <button id="addBtn"
+                    class="w-full bg-purple-500 hover:bg-purple-600 text-white font-semibold py-2 rounded-lg">
+                    Mahsulot Qo'shish
+                </button>
+            </div>
+
+            <!-- Product List -->
+            <div class="md:col-span-2 bg-gray-50 rounded-xl p-5 shadow">
+                <h2 class="text-lg font-semibold mb-4 text-gray-700">Mahsulotlar Ro'yxati</h2>
+
+                <table class="w-full text-sm border-collapse">
+                    <thead>
+                        <tr class="bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
+                            <th class="py-2 px-3 text-left">RASM</th>
+                            <th class="py-2 px-3 text-left">NOMI</th>
+                            <th class="py-2 px-3 text-left">NARXI</th>
+                            <th class="py-2 px-3 text-left">SOTIB OLISH</th>
+                            <th class="py-2 px-3 text-left">SKIDKA</th>
+                            <th class="py-2 px-3 text-center">AMALLAR</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+
+                <p id="emptyMsg" class="text-center text-gray-500 mt-5">Hozircha mahsulot yo‘q — qo‘shing!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = "products_crud_data_v2";
+        let products = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        const tableBody = document.getElementById("tableBody");
+        const emptyMsg = document.getElementById("emptyMsg");
+        const discountInput = document.getElementById("discountPercent");
+        const hasDiscount = document.getElementById("hasDiscount");
+
+        hasDiscount.addEventListener("change", () => {
+            discountInput.classList.toggle("hidden", !hasDiscount.checked);
+        });
+
+        function save() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+        }
+
+        function render() {
+            tableBody.innerHTML = "";
+            if (products.length === 0) {
+                emptyMsg.style.display = "block";
+                return;
+            } else emptyMsg.style.display = "none";
+
+            products.forEach((p) => {
+                const tr = document.createElement("tr");
+                tr.className = "border-b hover:bg-gray-100 transition";
+
+                tr.innerHTML = `
+          <td class="py-2 px-3"><img src="${p.image}" class="w-12 h-12 object-cover rounded-md" /></td>
+          <td class="py-2 px-3 font-medium">${p.name}</td>
+          <td class="py-2 px-3">${p.price} so'm</td>
+          <td class="py-2 px-3">${p.count}</td>
+          <td class="py-2 px-3">${p.discount ? p.discount + '%' : '0%'}</td>
+          <td class="py-2 px-3 text-center">
+            <button onclick="editProduct('${p.id}')" class="bg-yellow-400 hover:bg-yellow-500 text-white px-2 py-1 rounded-md">Tahrirlash</button>
+            <button onclick="deleteProduct('${p.id}')" class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded-md">Ochirish</button>
+          </td>
+        `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function addProduct() {
+            const name = document.getElementById("name").value.trim();
+            const image = document.getElementById("image").value.trim() || "https://via.placeholder.com/80";
+            const price = document.getElementById("price").value.trim();
+            const count = document.getElementById("count").value.trim();
+            const discount = hasDiscount.checked ? Number(discountInput.value.trim()) || 0 : null;
+
+            if (!name || !price || !count) return alert("Iltimos, barcha maydonlarni to‘ldiring!");
+
+            products.push({
+                id: Date.now().toString(),
+                name,
+                image,
+                price,
+                count,
+                discount
+            });
+
+            save();
+            render();
+            clearForm();
+        }
+
+        function clearForm() {
+            ["name", "image", "price", "count", "discountPercent"].forEach(id => document.getElementById(id).value = "");
+            hasDiscount.checked = false;
+            discountInput.classList.add("hidden");
+        }
+
+        function deleteProduct(id) {
+            products = products.filter(p => p.id !== id);
+            save();
+            render();
+        }
+
+        function editProduct(id) {
+            const p = products.find(p => p.id === id);
+            if (!p) return;
+
+            const newName = prompt("Yangi nom:", p.name);
+            const newPrice = prompt("Yangi narx:", p.price);
+            const newCount = prompt("Yangi son:", p.count);
+            const newDiscount = prompt("Yangi skidka foizi (bo‘lmasa bo‘sh qoldiring):", p.discount ?? '');
+
+            if (newName && newPrice && newCount) {
+                p.name = newName;
+                p.price = newPrice;
+                p.count = newCount;
+                p.discount = newDiscount ? Number(newDiscount) : null;
+                save();
+                render();
+            }
+        }
+
+        document.getElementById("addBtn").addEventListener("click", addProduct);
+        render();
+    </script>
+</body>
+
+</html>
